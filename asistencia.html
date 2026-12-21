@@ -64,6 +64,10 @@
         <span class="eyebrow"><i class="fa-solid fa-chart-column"></i> Panel administrativo</span>
         <h1>Asistencia a cultos</h1>
         <p>Registra cuántas personas asisten a cada culto y analiza el flujo de la congregación.</p>
+        <div class="subtabs" role="tablist" aria-label="Apartados">
+          <button data-view="panel" role="tab"><i class="fa-solid fa-chart-line"></i> Análisis</button>
+          <button data-view="config" role="tab"><i class="fa-solid fa-sliders"></i> Configuración</button>
+        </div>
       </div>
       <div class="hero-actions">
         <button class="btn btn-gold btn-lg" id="addBtn"><i class="fa-solid fa-plus"></i> Registrar asistencia</button>
@@ -72,8 +76,9 @@
   </section>
 
   <main class="container">
+   <div id="viewPanel" hidden>
     <!-- Filtros -->
-    <section class="card filter-card" aria-label="Filtros">
+    <section class="card filter-card overlap" aria-label="Filtros">
       <div class="seg" id="periodSeg" role="tablist" aria-label="Periodo">
         <button data-period="month">Este mes</button>
         <button data-period="3m">3 meses</button>
@@ -85,9 +90,15 @@
         <label><span>Desde</span><input class="input" type="date" id="fFrom"></label>
         <label><span>Hasta</span><input class="input" type="date" id="fTo"></label>
       </div>
-      <div class="field"><i class="fa-solid fa-church"></i><select class="select" id="fService"><option value="">Todos los cultos</option></select></div>
+      <div class="field"><i class="fa-solid fa-church"></i><select class="select" id="fService"><option value="">Todos los conceptos</option></select></div>
       <div class="range-label" id="rangeLabel"></div>
     </section>
+
+    <div class="setup-banner" id="setupBanner" hidden>
+      <i class="fa-solid fa-circle-info"></i>
+      <div><strong>Configuración inicial pendiente.</strong> Antes del primer registro, revisa qué poblaciones se van a contar y los conceptos de culto, y guarda la configuración.</div>
+      <button class="btn btn-primary" data-goto-config>Ir a configuración</button>
+    </div>
 
     <div id="loadingA" class="loading"><div class="spinner"></div>Cargando registros…</div>
 
@@ -122,7 +133,7 @@
           <div class="kpi-sub" id="kMaxSub"></div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">Visitas</div>
+          <div class="kpi-label" id="kVisLabel">Visitas</div>
           <div class="kpi-value" id="kVis">–</div>
           <div class="kpi-sub" id="kVisSub"></div>
         </div>
@@ -131,7 +142,7 @@
       <div id="emptyRange" class="card empty-big" hidden>
         <i class="fa-regular fa-calendar-xmark"></i>
         <h2>Sin registros en este periodo</h2>
-        <p>Cambia el periodo o el tipo de culto para ver otros datos.</p>
+        <p>Cambia el periodo o el concepto de culto para ver otros datos.</p>
       </div>
 
       <div id="charts">
@@ -140,7 +151,7 @@
           <header class="chart-head">
             <div>
               <h2>Flujo de asistencia por culto</h2>
-              <p>Personas en cada culto, por grupo.</p>
+              <p>Personas en cada culto, por población.</p>
             </div>
             <div class="legend-inline" id="legendFlow"></div>
           </header>
@@ -163,13 +174,13 @@
             <header class="chart-head">
               <div>
                 <h2>Composición de la congregación</h2>
-                <p>Participación de cada grupo en la asistencia del periodo.</p>
+                <p>Participación de cada población en la asistencia del periodo.</p>
               </div>
             </header>
             <div class="segbar" id="segBar" role="img"></div>
             <div class="legend-inline" id="legendMix"></div>
             <table class="mini-table" id="mixTable">
-              <thead><tr><th>Grupo</th><th>Total</th><th>Promedio por culto</th><th>%</th></tr></thead>
+              <thead><tr><th>Población</th><th>Total</th><th>Promedio por culto</th><th>%</th></tr></thead>
               <tbody></tbody>
             </table>
           </section>
@@ -190,11 +201,11 @@
           <section class="card chart-card">
             <header class="chart-head">
               <div>
-                <h2>Promedio por tipo de culto</h2>
-                <p>Personas por culto según el tipo de servicio.</p>
+                <h2>Promedio por concepto de culto</h2>
+                <p>Personas por culto según el concepto.</p>
               </div>
             </header>
-            <div class="chart-box"><canvas id="chService" aria-label="Promedio de asistencia por tipo de culto" role="img"></canvas></div>
+            <div class="chart-box"><canvas id="chService" aria-label="Promedio de asistencia por concepto de culto" role="img"></canvas></div>
           </section>
         </div>
       </div>
@@ -212,24 +223,67 @@
         </header>
         <div class="table-wrap">
           <table class="data-table" id="recTable">
-            <thead>
-              <tr>
-                <th>Fecha</th><th>Culto</th>
-                <th class="numc"><span class="key" style="--c:var(--s1)"></span>Caballeros</th>
-                <th class="numc"><span class="key" style="--c:var(--s2)"></span>Damas</th>
-                <th class="numc"><span class="key" style="--c:var(--s3)"></span>Adolescentes</th>
-                <th class="numc"><span class="key" style="--c:var(--s4)"></span>Niños</th>
-                <th class="numc"><span class="key" style="--c:var(--s5)"></span>Visitas</th>
-                <th class="numc">Total</th><th><span class="sr-only">Acciones</span></th>
-              </tr>
-            </thead>
+            <thead></thead>
             <tbody></tbody>
             <tfoot></tfoot>
           </table>
         </div>
       </section>
     </div>
+   </div>
+
+   <!-- Configuración -->
+   <div id="viewConfig" hidden>
+    <section class="card cfg-intro overlap">
+      <div class="cfg-intro-icon"><i class="fa-solid fa-sliders"></i></div>
+      <div>
+        <h2>Configuración de asistencia</h2>
+        <p>Define qué poblaciones se cuentan en cada culto y los conceptos de culto disponibles. Los cambios se guardan en la base de datos y requieren la contraseña del <strong>administrador general</strong>.</p>
+        <p class="cfg-pending" id="cfgPending" hidden><i class="fa-solid fa-triangle-exclamation"></i> La configuración aún no se ha guardado. Revísala y pulsa <strong>Guardar cambios</strong> antes del primer registro.</p>
+      </div>
+    </section>
+
+    <div class="grid-2 cfg-grid">
+      <section class="card cfg-card">
+        <header class="chart-head">
+          <div>
+            <h2><i class="fa-solid fa-people-group"></i> Poblaciones</h2>
+            <p>Marca las casillas de las poblaciones que aparecerán al registrar la asistencia.</p>
+          </div>
+          <span class="cfg-count" id="cfgGroupsCount"></span>
+        </header>
+        <div class="cfg-list" id="cfgGroups"></div>
+        <form class="cfg-add" id="addGroupForm" autocomplete="off">
+          <input class="input" id="newGroup" maxlength="40" placeholder="Nueva población (ej: Jóvenes, Bebés, Servidores)">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i><span class="btn-label">Agregar</span></button>
+        </form>
+        <p class="hint">Máximo 8 poblaciones, una por cada color de las gráficas. Si borras una que ya tiene registros, los números anteriores se conservan en el historial.</p>
+      </section>
+
+      <section class="card cfg-card">
+        <header class="chart-head">
+          <div>
+            <h2><i class="fa-solid fa-church"></i> Conceptos de culto</h2>
+            <p>Los conceptos que se eligen al registrar la asistencia de un culto.</p>
+          </div>
+          <span class="cfg-count" id="cfgConceptsCount"></span>
+        </header>
+        <div class="cfg-list" id="cfgConcepts"></div>
+        <form class="cfg-add" id="addConceptForm" autocomplete="off">
+          <input class="input" id="newConcept" maxlength="60" placeholder="Nuevo concepto (ej: Vigilia, Santa cena)">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i><span class="btn-label">Agregar</span></button>
+        </form>
+        <p class="hint">Si borras un concepto, los registros anteriores conservan su nombre.</p>
+      </section>
+    </div>
+   </div>
   </main>
+
+  <div class="save-bar" id="saveBar" hidden>
+    <span><i class="fa-solid fa-pen-to-square"></i> Tienes cambios sin guardar</span>
+    <button class="btn btn-ghost" id="cfgDiscard">Descartar</button>
+    <button class="btn btn-gold" id="cfgSave"><i class="fa-solid fa-shield-halved"></i> Guardar cambios</button>
+  </div>
 
   <footer>
     <p><strong>IPUC Vista Hermosa</strong> · Panel de asistencia</p>
@@ -252,9 +306,9 @@
           <p class="hint" id="aDay"></p>
         </div>
         <div>
-          <label class="label" for="aService">Tipo de culto <span class="req">*</span></label>
-          <input class="input" id="aService" list="serviceList" maxlength="60" required placeholder="Ej: Culto dominical">
-          <datalist id="serviceList"></datalist>
+          <label class="label" for="aService">Concepto del culto <span class="req">*</span></label>
+          <select class="select" id="aService" required></select>
+          <p class="hint"><button type="button" class="link-btn" data-goto-config><i class="fa-solid fa-sliders"></i> Administrar conceptos y poblaciones</button></p>
         </div>
       </div>
 

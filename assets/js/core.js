@@ -235,6 +235,73 @@
     setTimeout(() => $('pw').focus(), 60);
   }
 
+  /* ---------- Confirmación con la contraseña del administrador general ----------
+     Se pide en cada cambio sensible, sin importar con qué rol se abrió la sesión. */
+  let adminResolve = null;
+  function registerFail() {
+    const lock = lockInfo();
+    lock.n = (lock.n || 0) + 1;
+    if (lock.n >= 5) { lock.until = Date.now() + 60000; lock.n = 0; }
+    localStorage.setItem('vh_lock', JSON.stringify(lock));
+    return lock.until > Date.now();
+  }
+  function ensureAdminConfirm() {
+    if ($('adminConfirmModal')) return;
+    inject(
+      '<div class="modal" id="adminConfirmModal" hidden><form class="modal-card sm" id="acForm" role="dialog" aria-modal="true" aria-labelledby="acTitle">' +
+      '<div class="login-hero"><span class="brand-logo"><img src="assets/logo.png" alt=""></span><h2 id="acTitle">Confirmar cambios</h2><p id="acSub"></p></div>' +
+      '<div class="modal-body"><label class="sr-only" for="acPw">Contraseña del administrador general</label>' +
+      '<div class="pw"><input class="input" id="acPw" type="password" placeholder="Contraseña del administrador general" autocomplete="off" required>' +
+      '<button type="button" id="acToggle" aria-label="Mostrar contraseña"><i class="fa-solid fa-eye"></i></button></div>' +
+      '<div class="error-msg" id="acErr" role="alert"></div></div>' +
+      '<div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button>' +
+      '<button type="submit" class="btn btn-primary" id="acBtn"><i class="fa-solid fa-shield-halved"></i> Confirmar</button></div>' +
+      '</form></div>');
+    const finish = (v) => { closeModal('adminConfirmModal'); if (adminResolve) { adminResolve(v); adminResolve = null; } };
+    closeHandlers.adminConfirmModal = () => finish(false);
+    $('acToggle').addEventListener('click', () => {
+      const show = $('acPw').type === 'password';
+      $('acPw').type = show ? 'text' : 'password';
+      $('acToggle').innerHTML = '<i class="fa-solid ' + (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+      $('acPw').focus();
+    });
+    $('acForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const lock = lockInfo();
+      if (lock.until > Date.now()) { $('acErr').textContent = 'Demasiados intentos. Espera ' + Math.ceil((lock.until - Date.now()) / 1000) + ' s.'; return; }
+      const pw = $('acPw').value;
+      if (!pw) { $('acErr').textContent = 'Escribe la contraseña.'; return; }
+      $('acBtn').disabled = true;
+      try {
+        const role = await verify(pw);
+        if (role === 'full') { localStorage.removeItem('vh_lock'); finish(true); return; }
+        let msg;
+        if (role) msg = 'Esa contraseña no tiene permiso para este cambio. Se requiere la del administrador general.';
+        else msg = registerFail() ? 'Demasiados intentos. Espera 60 s.' : 'Contraseña incorrecta.';
+        $('acErr').textContent = msg;
+        $('acForm').classList.add('shake');
+        setTimeout(() => $('acForm').classList.remove('shake'), 400);
+        $('acPw').select();
+      } catch (err) {
+        $('acErr').textContent = err.message;
+      } finally {
+        $('acBtn').disabled = false;
+      }
+    });
+  }
+  function confirmAdmin(opts) {
+    opts = opts || {};
+    ensureAdminConfirm();
+    $('acTitle').textContent = opts.title || 'Confirmar cambios';
+    $('acSub').textContent = opts.subtitle || 'Ingresa la contraseña del administrador general para continuar.';
+    $('acPw').value = '';
+    $('acPw').type = 'password';
+    $('acErr').textContent = '';
+    openModal('adminConfirmModal');
+    setTimeout(() => $('acPw').focus(), 60);
+    return new Promise((res) => { adminResolve = res; });
+  }
+
   /* ---------- Pestañas de navegación ---------- */
   function renderNav(active) {
     const nav = $('navTabs');
@@ -278,7 +345,7 @@
     db, MONTHS, WEEKDAYS, ROLE_LABEL,
     $, pad, toKey, parseKey, todayKey, esc, norm, cap, longDate, fmtTime, fmtNum,
     toast, openModal, closeModal, wireModals, modalOpen, confirmBox, closeHandlers,
-    getRole, setRole, can, askLogin, renderNav,
+    getRole, setRole, can, askLogin, confirmAdmin, renderNav,
     bindTheme, onTheme, isDark, bindConn
   };
 })();

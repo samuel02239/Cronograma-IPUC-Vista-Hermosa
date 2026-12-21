@@ -3,14 +3,16 @@
 Sitio web de la iglesia con dos secciones:
 
 - **Cronograma** (`index.html`): cualquier persona puede ver el plan anual de actividades (vista por mes, agenda y año), buscar, filtrar, agregar una actividad a su Google Calendar y compartirla por WhatsApp.
-- **Asistencia** (`asistencia.html`): panel privado para registrar la asistencia de cada culto (caballeros, damas, adolescentes, niños y visitas) y analizar el flujo de personas: promedio por culto, día de la semana con más asistencia, composición de la congregación, tendencia mensual, promedio por tipo de culto y tabla exportable a Excel (CSV).
+- **Asistencia** (`asistencia.html`): panel privado con dos apartados:
+  - **Análisis**: registrar la asistencia de cada culto (día, concepto y cantidad por población) y analizar el flujo de personas: promedio por culto, día de la semana con más asistencia, composición de la congregación, tendencia mensual, promedio por concepto y tabla exportable a Excel (CSV).
+  - **Configuración**: crear y borrar las **poblaciones** que se cuentan (con casillas para elegir cuáles aparecen al registrar; máximo 8) y los **conceptos de culto** (Culto de oración, Damas Dorcas, Escuela dominical, etc.). Se debe guardar antes del primer registro.
 
 ## Niveles de acceso
 
 | Contraseña | Qué desbloquea |
 |---|---|
-| Administración general | Editar el cronograma **y** el panel de asistencia |
-| Asistencia | Solo el panel de asistencia |
+| Administración general | Editar el cronograma, el panel de asistencia **y confirmar cambios de configuración** |
+| Asistencia | Registrar y analizar asistencia (los cambios de configuración piden la contraseña general) |
 
 Las contraseñas no están escritas en el código: solo se guardan huellas cifradas (PBKDF2‑SHA256). La sesión dura mientras la pestaña del navegador esté abierta; el botón **Salir** la cierra.
 
@@ -19,7 +21,8 @@ Las contraseñas no están escritas en el código: solo se guardan huellas cifra
 Firebase Realtime Database, con actualización en tiempo real:
 
 - `activities/` → actividades del cronograma
-- `attendance/` → registros de asistencia (`date`, `service`, `caballeros`, `damas`, `adolescentes`, `ninos`, `visitas`, `total`, `notes`)
+- `attendanceConfig/` → poblaciones (`groups`) y conceptos de culto (`concepts`)
+- `attendance/` → registros de asistencia (`date`, `service`, `conceptId`, `counts` por población, `total`, `notes`)
 
 ## Archivos
 
