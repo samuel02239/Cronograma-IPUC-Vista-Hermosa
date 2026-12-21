@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPUC Vista Hermosa · Asistencia a cultos</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A2463">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script>
+  (function () {
+    var t = localStorage.getItem('vh_theme');
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/asistencia.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="index.html">
+      <span class="brand-logo"><img src="assets/logo.png" alt="Logo IPUC"></span>
+      <span class="brand-text">
+        <strong>IPUC Vista Hermosa</strong>
+        <span>Iglesia Pentecostal Unida de Colombia</span>
+      </span>
+    </a>
+    <nav class="nav-tabs" id="navTabs" aria-label="Secciones" hidden></nav>
+    <div class="top-actions">
+      <span class="conn" id="conn" title="Estado de conexión"><i></i><span>Conectando…</span></span>
+      <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema" title="Cambiar tema"><i class="fa-solid fa-moon"></i></button>
+      <button class="btn btn-ghost" id="logoutBtn" hidden><i class="fa-solid fa-right-from-bracket"></i><span class="btn-label">Salir</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- Pantalla bloqueada -->
+<section class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <span class="brand-logo gate-logo"><img src="assets/logo.png" alt=""></span>
+    <span class="eyebrow"><i class="fa-solid fa-lock"></i> Área privada</span>
+    <h1>Panel de asistencia</h1>
+    <p>Esta sección es solo para el equipo administrativo. Ingresa tu contraseña para registrar y analizar la asistencia a los cultos.</p>
+    <div class="gate-actions">
+      <button class="btn btn-gold" id="gateLogin"><i class="fa-solid fa-unlock"></i> Ingresar</button>
+      <a class="btn btn-ghost gate-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Ver cronograma</a>
+    </div>
+  </div>
+</section>
+
+<!-- Panel -->
+<div id="app" hidden>
+  <section class="page-hero">
+    <div class="container">
+      <div>
+        <span class="eyebrow"><i class="fa-solid fa-chart-column"></i> Panel administrativo</span>
+        <h1>Asistencia a cultos</h1>
+        <p>Registra cuántas personas asisten a cada culto y analiza el flujo de la congregación.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-gold btn-lg" id="addBtn"><i class="fa-solid fa-plus"></i> Registrar asistencia</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- Filtros -->
+    <section class="card filter-card" aria-label="Filtros">
+      <div class="seg" id="periodSeg" role="tablist" aria-label="Periodo">
+        <button data-period="month">Este mes</button>
+        <button data-period="3m">3 meses</button>
+        <button data-period="year">Este año</button>
+        <button data-period="all">Todo</button>
+        <button data-period="custom">Personalizado</button>
+      </div>
+      <div class="custom-range" id="customRange" hidden>
+        <label><span>Desde</span><input class="input" type="date" id="fFrom"></label>
+        <label><span>Hasta</span><input class="input" type="date" id="fTo"></label>
+      </div>
+      <div class="field"><i class="fa-solid fa-church"></i><select class="select" id="fService"><option value="">Todos los cultos</option></select></div>
+      <div class="range-label" id="rangeLabel"></div>
+    </section>
+
+    <div id="loadingA" class="loading"><div class="spinner"></div>Cargando registros…</div>
+
+    <div id="emptyAll" class="card empty-big" hidden>
+      <i class="fa-solid fa-clipboard-list"></i>
+      <h2>Aún no hay registros de asistencia</h2>
+      <p>Empieza registrando el último culto. Las gráficas y estadísticas aparecerán automáticamente.</p>
+      <button class="btn btn-primary" data-add><i class="fa-solid fa-plus"></i> Registrar primer culto</button>
+    </div>
+
+    <div id="dash" hidden>
+      <!-- KPIs -->
+      <section class="kpis" aria-label="Indicadores">
+        <div class="kpi kpi-hero">
+          <div class="kpi-label">Promedio por culto</div>
+          <div class="kpi-value" id="kAvg">–</div>
+          <div class="kpi-sub" id="kAvgDelta"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cultos registrados</div>
+          <div class="kpi-value" id="kCount">–</div>
+          <div class="kpi-sub" id="kCountSub"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Asistencia acumulada</div>
+          <div class="kpi-value" id="kTotal">–</div>
+          <div class="kpi-sub">personas en el periodo</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Mayor asistencia</div>
+          <div class="kpi-value" id="kMax">–</div>
+          <div class="kpi-sub" id="kMaxSub"></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Visitas</div>
+          <div class="kpi-value" id="kVis">–</div>
+          <div class="kpi-sub" id="kVisSub"></div>
+        </div>
+      </section>
+
+      <div id="emptyRange" class="card empty-big" hidden>
+        <i class="fa-regular fa-calendar-xmark"></i>
+        <h2>Sin registros en este periodo</h2>
+        <p>Cambia el periodo o el tipo de culto para ver otros datos.</p>
+      </div>
+
+      <div id="charts">
+        <!-- Flujo por culto -->
+        <section class="card chart-card">
+          <header class="chart-head">
+            <div>
+              <h2>Flujo de asistencia por culto</h2>
+              <p>Personas en cada culto, por grupo.</p>
+            </div>
+            <div class="legend-inline" id="legendFlow"></div>
+          </header>
+          <div class="chart-box tall"><canvas id="chFlow" aria-label="Asistencia por culto, barras apiladas por grupo" role="img"></canvas></div>
+        </section>
+
+        <div class="grid-2">
+          <section class="card chart-card">
+            <header class="chart-head">
+              <div>
+                <h2>¿Qué día asiste más gente?</h2>
+                <p>Promedio de personas por culto según el día de la semana.</p>
+              </div>
+            </header>
+            <div class="chart-box"><canvas id="chWeek" aria-label="Promedio de asistencia por día de la semana" role="img"></canvas></div>
+            <div class="insight" id="weekInsight"></div>
+          </section>
+
+          <section class="card chart-card">
+            <header class="chart-head">
+              <div>
+                <h2>Composición de la congregación</h2>
+                <p>Participación de cada grupo en la asistencia del periodo.</p>
+              </div>
+            </header>
+            <div class="segbar" id="segBar" role="img"></div>
+            <div class="legend-inline" id="legendMix"></div>
+            <table class="mini-table" id="mixTable">
+              <thead><tr><th>Grupo</th><th>Total</th><th>Promedio por culto</th><th>%</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card chart-card">
+            <header class="chart-head">
+              <div>
+                <h2>Tendencia mensual</h2>
+                <p>Promedio de personas por culto en cada mes.</p>
+              </div>
+            </header>
+            <div class="chart-box"><canvas id="chMonth" aria-label="Tendencia mensual del promedio por culto" role="img"></canvas></div>
+            <div class="chart-note" id="monthNote" hidden>Se necesita información de al menos dos meses para ver la tendencia.</div>
+          </section>
+
+          <section class="card chart-card">
+            <header class="chart-head">
+              <div>
+                <h2>Promedio por tipo de culto</h2>
+                <p>Personas por culto según el tipo de servicio.</p>
+              </div>
+            </header>
+            <div class="chart-box"><canvas id="chService" aria-label="Promedio de asistencia por tipo de culto" role="img"></canvas></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Registros -->
+      <section class="card table-card">
+        <header class="chart-head">
+          <div>
+            <h2>Registros</h2>
+            <p id="tableSub">Todos los cultos del periodo seleccionado.</p>
+          </div>
+          <div class="table-actions">
+            <button class="btn btn-ghost" id="csvBtn"><i class="fa-solid fa-file-arrow-down"></i><span class="btn-label">Exportar a Excel (CSV)</span></button>
+          </div>
+        </header>
+        <div class="table-wrap">
+          <table class="data-table" id="recTable">
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Culto</th>
+                <th class="numc"><span class="key" style="--c:var(--s1)"></span>Caballeros</th>
+                <th class="numc"><span class="key" style="--c:var(--s2)"></span>Damas</th>
+                <th class="numc"><span class="key" style="--c:var(--s3)"></span>Adolescentes</th>
+                <th class="numc"><span class="key" style="--c:var(--s4)"></span>Niños</th>
+                <th class="numc"><span class="key" style="--c:var(--s5)"></span>Visitas</th>
+                <th class="numc">Total</th><th><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p><strong>IPUC Vista Hermosa</strong> · Panel de asistencia</p>
+    <p id="roleNote"></p>
+  </footer>
+</div>
+
+<!-- Formulario de asistencia -->
+<div class="modal" id="attModal" hidden>
+  <form class="modal-card" id="attForm" role="dialog" aria-modal="true" aria-labelledby="aTitle" novalidate>
+    <div class="modal-head">
+      <h2 id="aTitle">Registrar asistencia</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div>
+          <label class="label" for="aDate">Día del culto <span class="req">*</span></label>
+          <input class="input" type="date" id="aDate" required>
+          <p class="hint" id="aDay"></p>
+        </div>
+        <div>
+          <label class="label" for="aService">Tipo de culto <span class="req">*</span></label>
+          <input class="input" id="aService" list="serviceList" maxlength="60" required placeholder="Ej: Culto dominical">
+          <datalist id="serviceList"></datalist>
+        </div>
+      </div>
+
+      <div class="counters" id="counters"></div>
+
+      <div class="total-box">
+        <span>Total de asistentes</span>
+        <strong id="aTotal">0</strong>
+      </div>
+
+      <label class="label" for="aNotes" style="margin-top:14px">Observaciones</label>
+      <textarea class="textarea" id="aNotes" maxlength="500" placeholder="Ej: Predicador invitado, bautismos, lluvia, etc."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-danger" id="aDelete" hidden><i class="fa-solid fa-trash"></i> Eliminar</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="aSave"><i class="fa-solid fa-check"></i> Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/asistencia.js"></script>
+</body>
+</html>
